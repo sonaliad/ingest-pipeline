@@ -1,0 +1,40 @@
+{
+  "admin_addr": ":9090",
+  "lanes": [
+    {
+      "name": "telemetry",
+      "queue_size": 50000,
+      "workers": 8,
+      "batch_size": 200,
+      "flush_interval": "500ms",
+      "max_retries": 5,
+      "transforms": [
+        { "type": "require_fields", "options": { "fields": ["event"] } }
+      ],
+      "sink": { "type": "jsonl", "options": { "path": "./out/telemetry.jsonl" } },
+      "dlq":  { "type": "jsonl", "options": { "path": "./out/telemetry.dlq.jsonl" } }
+    },
+    {
+      "name": "bulk",
+      "queue_size": 500,
+      "workers": 4,
+      "batch_size": 100,
+      "max_batch_bytes": 33554432,
+      "flush_interval": "30s",
+      "max_retries": 8,
+      "transforms": [
+        { "type": "require_fields", "options": { "fields": ["page_id"] } },
+        { "type": "offload_blob", "options": { "field": "html", "ext": ".html", "min_bytes": 1024,
+            "store": { "type": "local", "options": { "dir": "./out/blobs" } } } },
+        { "type": "offload_blob", "options": { "field": "screenshot", "encoding": "base64", "ext": ".png",
+            "store": { "type": "local", "options": { "dir": "./out/blobs" } } } }
+      ],
+      "sink": { "type": "rotating", "options": { "path": "./out/bulk/dt={date}/hr={hour}/part-{seq}.jsonl.gz", "gzip": true, "max_file_bytes": 268435456 } },
+      "dlq":  { "type": "jsonl", "options": { "path": "./out/bulk.dlq.jsonl" } }
+    }
+  ],
+  "sources": [
+    { "type": "http", "name": "telemetry-api", "lane": "telemetry", "options": { "addr": ":8080", "max_body_bytes": 1048576 } },
+    { "type": "http", "name": "bulk-api",      "lane": "bulk",      "options": { "addr": ":8081", "max_body_bytes": 67108864 } }
+  ]
+}

@@ -1,0 +1,31 @@
+# Runtime output (sinks, DLQ, blobs) and input data
+/out/
+/data/
+
+# Built binaries
+/bin/
+/ingestd
+*.exe
+
+# Secrets and local overrides (keep configs/example.json)
+.env
+.env.*
+*.local.json
+*.pem
+*.key
+*.crt
+
+# Logs
+*.log
+
+# Test / profiling output
+*.test
+*.prof
+coverage.*
+*.out
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
