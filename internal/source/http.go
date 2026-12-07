@@ -57,7 +57,7 @@ func (s *httpSource) Run(ctx context.Context, emit Emit) error {
 		defer cancel()
 		accepted := 0
 		for _, it := range items {
-			rec := NewRecord(s.name, it, map[string]string{"remote": r.RemoteAddr})
+			rec := NewRecord(s.name, it, nil) // client IP deliberately not stored
 			if err := emit(rctx, rec); err != nil {
 				w.Header().Set("Retry-After", "1")
 				w.WriteHeader(http.StatusServiceUnavailable)

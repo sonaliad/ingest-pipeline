@@ -13,10 +13,12 @@ import (
 )
 
 type Component struct {
-	Type    string          `json:"type"`
-	Name    string          `json:"name"`
-	Lane    string          `json:"lane,omitempty"` // sources only; defaults to the first lane
-	Options json.RawMessage `json:"options"`
+	Type string `json:"type"`
+	Name string `json:"name"`
+	Lane string `json:"lane,omitempty"` // sources only; defaults to the first lane
+	// Routes (sources only) sends records with a given schema_type to another lane.
+	Routes  map[string]string `json:"routes,omitempty"`
+	Options json.RawMessage   `json:"options"`
 }
 
 type Lane struct {
@@ -93,6 +95,11 @@ func Load(path string) (*Config, error) {
 	for _, s := range c.Sources {
 		if s.Lane != "" && !names[s.Lane] {
 			return nil, fmt.Errorf("source %q: unknown lane %q", s.Name, s.Lane)
+		}
+		for typ, ln := range s.Routes {
+			if !names[ln] {
+				return nil, fmt.Errorf("source %q: route %q points to unknown lane %q", s.Name, typ, ln)
+			}
 		}
 	}
 	return c, nil

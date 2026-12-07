@@ -65,8 +65,9 @@ func main() {
 	}
 
 	type boundSource struct {
-		s source.Source
-		l *lane
+		s      source.Source
+		l      *lane
+		routes map[string]*lane // schema_type -> lane override
 	}
 	var srcs []boundSource
 	for _, c := range cfg.Sources {
@@ -78,7 +79,11 @@ func main() {
 		if c.Lane != "" {
 			l = lanes[c.Lane]
 		}
-		srcs = append(srcs, boundSource{s, l})
+		routes := map[string]*lane{}
+		for typ, ln := range c.Routes {
+			routes[typ] = lanes[ln]
+		}
+		srcs = append(srcs, boundSource{s, l, routes})
 	}
 
 	sigCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -105,7 +110,13 @@ func main() {
 		srcWG.Add(1)
 		go func(b boundSource) {
 			defer srcWG.Done()
-			emit := func(ctx context.Context, r record.Record) error { return b.l.q.Publish(ctx, r) }
+			emit := func(ctx context.Context, r record.Record) error {
+				l := b.l
+				if o, ok := b.routes[r.SchemaType]; ok {
+					l = o
+				}
+				return l.q.Publish(ctx, r)
+			}
 			log.Printf("source %s started", b.s.Name())
 			if err := b.s.Run(srcCtx, emit); err != nil {
 				log.Printf("source %s failed: %v", b.s.Name(), err)

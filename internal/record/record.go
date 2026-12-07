@@ -14,6 +14,10 @@ type Record struct {
 	ID         string            `json:"id"`            // deterministic; use as dedupe/upsert key in sinks
 	Key        string            `json:"key,omitempty"` // partition key (set by a transform)
 	Source     string            `json:"source"`
+	Tenant     string            `json:"tenant,omitempty"`      // from the API key; never from the client
+	SchemaType string            `json:"schema_type,omitempty"` // routes the record to lanes / consumers
+	SchemaVer  string            `json:"schema_version,omitempty"`
+	EventTime  int64             `json:"event_time_ms,omitempty"` // client event time
 	ReceivedAt time.Time         `json:"received_at"`
 	Payload    json.RawMessage   `json:"payload"`
 	Meta       map[string]string `json:"meta,omitempty"`
